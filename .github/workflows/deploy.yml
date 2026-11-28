@@ -14,13 +14,15 @@ jobs:
       # Step 1: Checkout GitHub repository
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      # Step 2: Verify Docker Hub Secrets
       - name: Verify Docker Hub Secrets
         env:
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          if [ -z "$DOCKER_USERNAME" ]; then
-            echo "ERROR: DOCKER_USERNAME is empty"
+          if [ -z "$DOCKERHUB_USERNAME" ]; then
+            echo "ERROR: DOCKERHUB_USERNAME is empty"
             exit 1
           fi
 
@@ -31,24 +33,24 @@ jobs:
 
           echo "Both Docker Hub secrets are available"
 
-      # Step 2: Login to Docker Hub
+      # Step 3: Login to Docker Hub
       - name: Docker Hub Login
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Step 3: Build Nginx Docker Image
+      # Step 4: Build Nginx Docker Image
       - name: Build Docker Image
         run: |
-          docker build -t ${{ secrets.DOCKER_USERNAME }}/my-html-website:latest .
+          docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/my-html-website:latest .
 
-      # Step 4: Push Docker Image to Docker Hub
-      - name: Push Docker Image
+      # Step 5: Push Docker Image to Docker Hub
+      - name: Push Docker Image to Docker Hub
         run: |
-          docker push ${{ secrets.DOCKER_USERNAME }}/my-html-website:latest
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/my-html-website:latest
 
-      # Step 5: Connect to EC2 and deploy
+      # Step 6: Connect to EC2 and deploy
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -56,7 +58,7 @@ jobs:
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            sudo docker pull ${{ secrets.DOCKER_USERNAME }}/my-html-website:latest
+            sudo docker pull ${{ secrets.DOCKERHUB_USERNAME }}/my-html-website:latest
 
             sudo docker stop my-website || true
             sudo docker rm my-website || true
@@ -65,5 +67,5 @@ jobs:
               --name my-website \
               -p 8080:80 \
               --restart unless-stopped \
-              ${{ secrets.DOCKER_USERNAME }}/my-html-website:latest
+              ${{ secrets.DOCKERHUB_USERNAME }}/my-html-website:latest
 
